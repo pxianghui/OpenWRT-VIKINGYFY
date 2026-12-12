@@ -197,6 +197,38 @@ jobs:
 
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
+      - name: Verify IPQ60xx package selection
+        if: ${{ startsWith(inputs.WRT_CONFIG, 'IPQ60XX-') }}
+        run: |
+          set -euo pipefail
+
+          for package in \
+            luci-app-openclash bash ruby ruby-yaml curl ca-bundle dnsmasq-full ipset ip-full unzip luci-compat kmod-nft-tproxy kmod-tun \
+            dufs luci-app-dufs luci-i18n-dufs-zh-cn \
+            cloudflared luci-app-cloudflared luci-i18n-cloudflared-zh-cn \
+            samba4-server luci-app-samba4 luci-i18n-samba4-zh-cn \
+            block-mount fstools luci-mod-system \
+            dockerd luci-app-dockerman luci-i18n-dockerman-zh-cn; do
+            if ! grep -Fxq "CONFIG_PACKAGE_${package}=y" .config; then
+              echo "::error::Required IPQ60xx package is not enabled: ${package}"
+              grep -E "^# CONFIG_PACKAGE_${package} is not set$|^CONFIG_PACKAGE_${package}=" .config || true
+              exit 1
+            fi
+          done
+
+          grep -Fxq "CONFIG_PACKAGE_docker=m" .config || {
+            echo "::error::Docker CLI must remain a standalone module (CONFIG_PACKAGE_docker=m)."
+            grep -E "^# CONFIG_PACKAGE_docker is not set$|^CONFIG_PACKAGE_docker=" .config || true
+            exit 1
+          }
+
+          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y" .config || {
+            echo "::error::JDCloud RE-CS-02 device profile is not selected."
+            exit 1
+          }
+
+          echo "IPQ60xx package selections verified, including JDCloud RE-CS-02 and docker=m."
+
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
         run: |
@@ -285,7 +317,16 @@ jobs:
             make clean -j$(nproc)
           fi
 
+      - name: Upload Test Configuration
+        if: ${{ inputs.WRT_TEST }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: config-${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{github.run_attempt}}
+          path: ./wrt/upload/Config-*.txt
+          retention-days: 7
+
       - name: Release Firmware
+        if: ${{ !inputs.WRT_TEST }}
         uses: softprops/action-gh-release@master
         with:
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
