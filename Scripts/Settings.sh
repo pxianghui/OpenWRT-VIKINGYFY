@@ -64,8 +64,9 @@ if [[ "${WRT_CONFIG^^}" == IPQ60XX-* ]]; then
 			echo "Error: expected Docker dependency file not found: $file" >&2
 			exit 1
 		fi
-		sed -i 's/[[:space:]]*+docker//g' "$file"
-		if grep -Fq '+docker' "$file"; then
+		# Remove only the standalone +docker token. Do not damage +dockerd or +docker-compose.
+		sed -i -E 's/(^|[[:space:]])\+docker([[:space:]]|$)/\1\2/g' "$file"
+		if grep -Eq '(^|[[:space:]])\+docker([[:space:]]|$)' "$file"; then
 			echo "Error: failed to make Docker CLI optional in $file" >&2
 			exit 1
 		fi
