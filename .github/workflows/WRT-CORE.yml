@@ -202,6 +202,14 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Each GitHub Actions step starts in GITHUB_WORKSPACE; the buildroot lives in ./wrt.
+          cd ./wrt/
+
+          if [ ! -f .config ]; then
+            echo "::error::OpenWrt .config was not generated in $PWD"
+            exit 1
+          fi
+
           for package in \
             luci-app-openclash bash ruby ruby-yaml curl ca-bundle dnsmasq-full ipset ip-full unzip luci-compat kmod-nft-tproxy kmod-tun \
             dufs luci-app-dufs luci-i18n-dufs-zh-cn \
