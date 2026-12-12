@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: MIT
+# IPQ60xx single-profile cloud build
+
+name: IPQ60XX-CLOUD
+
+on:
+  # Run the JDCloud/IPQ60xx build when its configuration or build scripts change.
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/IPQ60XX-CLOUD.yml"
+      - ".github/workflows/WRT-CORE.yml"
+      - "Config/IPQ60XX-WIFI-YES.txt"
+      - "Config/IPQ60XX-PACKAGES.txt"
+      - "Config/GENERAL.txt"
+      - "Scripts/**"
+  # Also allow manual re-runs from the Actions page.
+  workflow_dispatch:
+    inputs:
+      TEST_ONLY:
+        description: "Only validate the configuration; do not compile firmware."
+        required: false
+        default: false
+        type: boolean
+      PACKAGE:
+        description: "Optional extra package config lines (one per line)."
+        required: false
+        type: string
+
+permissions: write-all
+
+concurrency:
+  group: ipq60xx-cloud-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  config-check:
+    name: Validate IPQ60xx package configuration
+    uses: ./.github/workflows/WRT-CORE.yml
+    with:
+      WRT_CONFIG: IPQ60XX-WIFI-YES
+      WRT_THEME: vantage
+      WRT_NAME: OWRT
+      WRT_SSID: OWRT
+      WRT_WORD: "12345678"
+      WRT_IP: 192.168.10.1
+      WRT_PW: "无"
+      WRT_REPO: https://github.com/VIKINGYFY/immortalwrt.git
+      WRT_BRANCH: owrt
+      WRT_SOURCE: VIKINGYFY/immortalwrt
+      WRT_PACKAGE: ${{ inputs.PACKAGE }}
+      WRT_TEST: true
+
+  build:
+    name: Compile and publish IPQ60xx firmware
+    needs: config-check
+    if: ${{ github.event_name == 'push' || !inputs.TEST_ONLY }}
+    uses: ./.github/workflows/WRT-CORE.yml
+    with:
+      WRT_CONFIG: IPQ60XX-WIFI-YES
+      WRT_THEME: vantage
+      WRT_NAME: OWRT
+      WRT_SSID: OWRT
+      WRT_WORD: "12345678"
+      WRT_IP: 192.168.10.1
+      WRT_PW: "无"
+      WRT_REPO: https://github.com/VIKINGYFY/immortalwrt.git
+      WRT_BRANCH: owrt
+      WRT_SOURCE: VIKINGYFY/immortalwrt
+      WRT_PACKAGE: ${{ inputs.PACKAGE }}
+      WRT_TEST: false
