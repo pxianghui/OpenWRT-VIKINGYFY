@@ -42,6 +42,17 @@ if [ -n "$WRT_PACKAGE" ]; then
 	echo -e "$WRT_PACKAGE" >> ./.config
 fi
 
+# IPQ60xx 专用插件配置：同时应用于 WIFI-YES 和 WIFI-NO 的全部设备配置
+if [[ "${WRT_CONFIG^^}" == IPQ60XX-* ]]; then
+	IPQ60XX_PACKAGE_CONFIG="$GITHUB_WORKSPACE/Config/IPQ60XX-PACKAGES.txt"
+	if [ ! -f "$IPQ60XX_PACKAGE_CONFIG" ]; then
+		echo "Error: IPQ60xx package config not found: $IPQ60XX_PACKAGE_CONFIG" >&2
+		exit 1
+	fi
+	echo "Applying shared IPQ60xx package configuration..."
+	cat "$IPQ60XX_PACKAGE_CONFIG" >> ./.config
+fi
+
 #高通平台调整
 DTS_PATH="./target/linux/qualcommax/dts/"
 if [[ "${WRT_TARGET^^}" == *"QUALCOMMAX"* ]]; then
