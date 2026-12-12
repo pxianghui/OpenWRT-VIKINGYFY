@@ -53,6 +53,26 @@ if [[ "${WRT_CONFIG^^}" == IPQ60XX-* ]]; then
 	cat "$IPQ60XX_PACKAGE_CONFIG" >> ./.config
 fi
 
+# Docker CLI 独立打包：阻止 Dockerman / Compose 的 +docker 依赖将 docker=m 提升为 y
+if [[ "${WRT_CONFIG^^}" == IPQ60XX-* ]]; then
+	DOCKER_OPTIONAL_DEP_FILES=(
+		"./feeds/luci/applications/luci-app-dockerman/Makefile"
+		"./feeds/packages/utils/docker-compose/Makefile"
+	)
+	for file in "${DOCKER_OPTIONAL_DEP_FILES[@]}"; do
+		if [ ! -f "$file" ]; then
+			echo "Error: expected Docker dependency file not found: $file" >&2
+			exit 1
+		fi
+		sed -i 's/[[:space:]]*+docker//g' "$file"
+		if grep -Fq '+docker' "$file"; then
+			echo "Error: failed to make Docker CLI optional in $file" >&2
+			exit 1
+		fi
+	done
+	echo "Docker CLI dependency is now optional; docker will be built as a standalone IPK."
+fi
+
 #高通平台调整
 DTS_PATH="./target/linux/qualcommax/dts/"
 if [[ "${WRT_TARGET^^}" == *"QUALCOMMAX"* ]]; then
