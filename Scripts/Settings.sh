@@ -71,7 +71,14 @@ if [[ "${WRT_CONFIG^^}" == IPQ60XX-* ]]; then
 			exit 1
 		fi
 	done
-	echo "Docker CLI dependency is now optional; docker will be built as a standalone IPK."
+
+	DOCKERMAN_MAKEFILE="./feeds/luci/applications/luci-app-dockerman/Makefile"
+	if ! grep -Fq '+dockerd' "$DOCKERMAN_MAKEFILE" || ! grep -Fq '+docker-compose' "$DOCKERMAN_MAKEFILE"; then
+		echo "Error: Dockerman dependencies were damaged; +dockerd and +docker-compose must remain." >&2
+		exit 1
+	fi
+
+	echo "Docker CLI dependency is optional; Dockerman daemon and Compose dependencies are preserved."
 fi
 
 #高通平台调整
