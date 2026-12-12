@@ -279,6 +279,10 @@ jobs:
             done
 
             find ./bin/targets/ -type f -exec mv -f {} ./upload/ \;
+            # Publish docker=m as a standalone package with the firmware release.
+            find ./bin/packages/ -type f \\
+              \( -name "docker_*.ipk" -o -name "docker_*.apk" \) \\
+              -exec cp -f {} ./upload/ \; 2>/dev/null || true
 
             make clean -j$(nproc)
           fi
