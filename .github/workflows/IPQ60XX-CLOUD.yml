@@ -32,7 +32,7 @@ permissions: write-all
 
 concurrency:
   group: ipq60xx-cloud-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   config-check:
