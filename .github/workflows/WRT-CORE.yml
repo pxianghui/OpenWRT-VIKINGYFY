@@ -216,7 +216,7 @@ jobs:
             cloudflared luci-app-cloudflared luci-i18n-cloudflared-zh-cn \
             samba4-server luci-app-samba4 luci-i18n-samba4-zh-cn \
             block-mount fstools luci-mod-system \
-            dockerd luci-app-dockerman luci-i18n-dockerman-zh-cn jsonfilter luci-app-vnt2cli; do
+            dockerd luci-app-dockerman luci-i18n-dockerman-zh-cn jsonfilter luci-app-vnt2cli shadow-useradd; do
             if ! grep -Fxq "CONFIG_PACKAGE_${package}=y" .config; then
               echo "::error::Required IPQ60xx package is not enabled: ${package}"
               grep -E "^# CONFIG_PACKAGE_${package} is not set$|^CONFIG_PACKAGE_${package}=" .config || true
