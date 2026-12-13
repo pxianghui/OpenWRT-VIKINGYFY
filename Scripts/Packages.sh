@@ -67,6 +67,14 @@ UPDATE_PACKAGE "passwall2" "Openwrt-Passwall/openwrt-passwall2" "main" "pkg"
 
 UPDATE_PACKAGE "easytier" "EasyTier/luci-app-easytier" "main"
 UPDATE_PACKAGE "luci-app-vnt2cli" "weicaixian86/luci-app-vnt2cli" "main" "pkg"
+
+# 确认 Vantage 两个包已从上游仓库正确拆分到 package/ 根目录。
+for REQUIRED_PACKAGE in luci-theme-vantage luci-app-vantage luci-app-vnt2cli; do
+	if [ ! -f "./package/$REQUIRED_PACKAGE/Makefile" ]; then
+		echo "Error: required package was not staged correctly: $REQUIRED_PACKAGE" >&2
+		exit 1
+	fi
+done
 UPDATE_PACKAGE "qmodem" "FUjr/QModem" "main"
 UPDATE_PACKAGE "viking" "VIKINGYFY/packages" "main" "" "axonhub diskmanager gecoosac miniupnpd sing-box luci-app-homeproxy luci-app-timewol luci-app-upnp luci-app-wolplus luci-app-wolultra"
 
