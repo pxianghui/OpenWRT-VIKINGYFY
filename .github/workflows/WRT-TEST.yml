@@ -83,6 +83,9 @@ jobs:
           grep -Fxq 'CONFIG_FFMPEG_MUXER_wav=y' Config/IPQ60XX-PACKAGES.txt
           grep -Fxq 'CONFIG_FFMPEG_MUXER_matroska=y' Config/IPQ60XX-PACKAGES.txt
           grep -Fxq 'CONFIG_FFMPEG_MUXER_webm=y' Config/IPQ60XX-PACKAGES.txt
+          test -f .github/workflows/ffmpeg-package-only.yml
+          grep -Fq 'workflow_dispatch:' .github/workflows/ffmpeg-package-only.yml
+          ! grep -Eq '^  (push|pull_request):' .github/workflows/ffmpeg-package-only.yml
 
   config:
     if: ${{ github.event_name == 'workflow_dispatch' }}
