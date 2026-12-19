@@ -11,6 +11,8 @@ on:
       - main
     paths:
       - "Scripts/patch-ffmpeg-components.py"
+      - "Scripts/audit-ffmpeg-ipk-dependencies.py"
+      - ".github/workflows/ffmpeg-package-only.yml"
       - "Scripts/Settings.sh"
       - "Config/GENERAL.txt"
       - "Config/IPQ60XX-PACKAGES.txt"
@@ -73,6 +75,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 Scripts/patch-ffmpeg-components.py --self-test
+          python3 Scripts/audit-ffmpeg-ipk-dependencies.py --self-test
+          grep -Fq 'audit-ffmpeg-ipk-dependencies.py' .github/workflows/ffmpeg-package-only.yml
           bash -n Scripts/Settings.sh
           ! grep -Fxq 'CONFIG_PACKAGE_ffmpeg=m' Config/GENERAL.txt
           grep -Fxq 'CONFIG_PACKAGE_ffmpeg=y' Config/IPQ60XX-PACKAGES.txt
