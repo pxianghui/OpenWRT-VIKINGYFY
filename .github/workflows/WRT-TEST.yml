@@ -82,6 +82,7 @@ jobs:
           grep -Fxq 'CONFIG_FFMPEG_MUXER_flac=y' Config/IPQ60XX-PACKAGES.txt
           grep -Fxq 'CONFIG_FFMPEG_MUXER_wav=y' Config/IPQ60XX-PACKAGES.txt
           grep -Fxq 'CONFIG_FFMPEG_MUXER_matroska=y' Config/IPQ60XX-PACKAGES.txt
+          ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/ffmpeg-package-only.yml"); puts "PASS: FFmpeg package-only workflow YAML"'
           grep -Fxq 'CONFIG_FFMPEG_MUXER_webm=y' Config/IPQ60XX-PACKAGES.txt
           test -f .github/workflows/ffmpeg-package-only.yml
           grep -Fq 'workflow_dispatch:' .github/workflows/ffmpeg-package-only.yml
