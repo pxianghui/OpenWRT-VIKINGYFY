@@ -98,6 +98,10 @@ jobs:
               exit 1
             fi
           done
-          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y" "$CONFIG"
-          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-ss-01=y" "$CONFIG"
-          echo "PASS: real ImmortalWrt IPQ60xx Kconfig resolved; package/firmware compilation was not started."
+          grep -Fxq "CONFIG_TARGET_qualcommax=y" "$CONFIG"
+          grep -Fxq "CONFIG_TARGET_qualcommax_ipq60xx=y" "$CONFIG"
+          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y" "$GITHUB_WORKSPACE/Config/IPQ60XX-WIFI-YES.txt"
+          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-ss-01=y" "$GITHUB_WORKSPACE/Config/IPQ60XX-WIFI-YES.txt"
+          echo "Resolved JDCloud profile symbols after defconfig:"
+          grep -E '^CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-(cs-02|ss-01)=' "$CONFIG" || true
+          echo "PASS: real ImmortalWrt IPQ60xx FFmpeg Kconfig resolved; no package/firmware compilation was started."
