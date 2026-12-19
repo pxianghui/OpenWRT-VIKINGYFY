@@ -6,6 +6,16 @@ name: WRT-TEST
 
 #CI计划
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Scripts/patch-ffmpeg-components.py"
+      - "Scripts/Settings.sh"
+      - "Config/GENERAL.txt"
+      - "Config/IPQ60XX-PACKAGES.txt"
+      - ".github/workflows/WRT-CORE.yml"
+      - ".github/workflows/WRT-TEST.yml"
   #手动编译
   workflow_dispatch:
     inputs:
@@ -52,7 +62,26 @@ permissions: write-all
 
 #CI任务
 jobs:
+  ffmpeg-static-tests:
+    if: ${{ github.event_name == 'pull_request' }}
+    name: FFmpeg configuration checks (no firmware build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Validate recipe patcher and IPQ60xx config
+        run: |
+          set -euo pipefail
+          python3 Scripts/patch-ffmpeg-components.py --self-test
+          bash -n Scripts/Settings.sh
+          ! grep -Fxq 'CONFIG_PACKAGE_ffmpeg=m' Config/GENERAL.txt
+          grep -Fxq 'CONFIG_PACKAGE_ffmpeg=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_PACKAGE_ffprobe=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_matroska=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_webm=y' Config/IPQ60XX-PACKAGES.txt
+
   config:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     name: ${{inputs.CONFIG}}
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
