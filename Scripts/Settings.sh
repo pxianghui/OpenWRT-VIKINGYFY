@@ -50,7 +50,7 @@ if [[ "${WRT_CONFIG^^}" == IPQ60XX-* ]]; then
 		exit 1
 	fi
 	echo "Applying shared IPQ60xx package configuration..."
-	# Add missing AAC/FLAC encoders, AAC/FLAC/WAV/MKV/WebM muxers and swresample to the FFmpeg feed recipe.
+	# Add AAC/FLAC/MKV/WebM remux support; disable unused avdevice/avfilter/swscale; retain swresample.
 	python3 "$GITHUB_WORKSPACE/Scripts/patch-ffmpeg-components.py" "./feeds/packages/multimedia/ffmpeg"
 	cat "$IPQ60XX_PACKAGE_CONFIG" >> ./.config
 fi
