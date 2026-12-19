@@ -44,6 +44,13 @@ jobs:
           ./scripts/feeds update packages
           python3 "$GITHUB_WORKSPACE/Scripts/patch-ffmpeg-components.py" \
             ./feeds/packages/multimedia/ffmpeg
+          for flag in --enable-swresample --disable-avdevice --disable-avfilter --disable-swscale \
+                      --enable-bsf=aac_adtstoasc --enable-bsf=h264_mp4toannexb --enable-bsf=hevc_mp4toannexb; do
+            grep -Fq -- "$flag" ./feeds/packages/multimedia/ffmpeg/Makefile || {
+              echo "::error::FFmpeg recipe flag missing: $flag"
+              exit 1
+            }
+          done
           ./scripts/feeds install -p packages -a -f
 
       - name: Resolve real IPQ60xx and FFmpeg Kconfig
@@ -66,7 +73,7 @@ jobs:
           set -euo pipefail
           cd ./wrt
           CONFIG=.config
-          packages=(ffmpeg ffprobe libffmpeg libopus lame-lib)
+          packages=(ffmpeg ffprobe libffmpeg libopus lame-lib libbz2 zlib libatomic)
           options=(
             CONFIG_FFMPEG_PROGRAMS=y
             CONFIG_FFMPEG_SELECT_COMPONENTS=y
