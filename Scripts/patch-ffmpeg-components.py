@@ -78,12 +78,17 @@ def patch_feed(feed_dir: Path) -> str:
         mk = enable_remux_support(mk, anchor, "\t\t")
     elif "config FFMPEG_CUSTOM_PROGRAMS" in ci and "FFMPEG_CUSTOM_ENCODERS:=" in mk:
         mode = "legacy-openwrt-25.12"
-        mk = add_list_items(mk, "FFMPEG_CUSTOM_ENCODERS", ("aac",))
-        mk = add_list_items(mk, "FFMPEG_CUSTOM_MUXERS", ("matroska", "webm"))
+        mk = add_list_items(mk, "FFMPEG_CUSTOM_ENCODERS", ("aac", "flac"))
+        mk = add_list_items(mk, "FFMPEG_CUSTOM_MUXERS", ("aac", "flac", "matroska", "wav", "webm"))
+        mk = add_list_items(mk, "FFMPEG_CUSTOM_PARSERS", ("opus",))
         ci = add_config_entries(ci, "FFMPEG_CUSTOM_ENCODER_ac3",
-                                (("FFMPEG_CUSTOM_ENCODER_aac", "AAC (native)"),))
+                                (("FFMPEG_CUSTOM_ENCODER_aac", "AAC (native)"),
+                                 ("FFMPEG_CUSTOM_ENCODER_flac", "FLAC (native)")))
         ci = add_config_entries(ci, "FFMPEG_CUSTOM_MUXER_mp3",
-                                (("FFMPEG_CUSTOM_MUXER_matroska", "Matroska (MKV)"),
+                                (("FFMPEG_CUSTOM_MUXER_aac", "AAC raw stream"),
+                                 ("FFMPEG_CUSTOM_MUXER_flac", "FLAC"),
+                                 ("FFMPEG_CUSTOM_MUXER_matroska", "Matroska (MKV)"),
+                                 ("FFMPEG_CUSTOM_MUXER_wav", "WAV"),
                                  ("FFMPEG_CUSTOM_MUXER_webm", "WebM")))
         anchor = "$(call FFMPEG_ENABLE,protocol,$(FFMPEG_CUSTOM_PROTOCOLS),CONFIG_FFMPEG_CUSTOM_PROTOCOL) \\\n"
         mk = enable_remux_support(mk, anchor, "\t\t")
@@ -116,12 +121,16 @@ def self_test() -> None:
         "legacy": (
             "FFMPEG_CUSTOM_ENCODERS:= \\\n\tac3 \\\n\tpcm_s16le \\\n\n"
             "FFMPEG_CUSTOM_MUXERS:= \\\n\tmp4 \\\n\tmp3 \\\n\n"
+            "FFMPEG_CUSTOM_PARSERS:= \\\n\taac \\\n\tmpegaudio \\\n\n"
             "$(call FFMPEG_ENABLE,protocol,$(FFMPEG_CUSTOM_PROTOCOLS),CONFIG_FFMPEG_CUSTOM_PROTOCOL) \\\n\n",
             "if PACKAGE_libffmpeg-custom\nconfig FFMPEG_CUSTOM_PROGRAMS\n\n"
             "config FFMPEG_CUSTOM_ENCODER_ac3\n\tbool \"AC3\"\n\n"
             "config FFMPEG_CUSTOM_MUXER_mp3\n\tbool \"MP3\"\n",
-            ("aac", "matroska", "webm", "config FFMPEG_CUSTOM_ENCODER_aac",
-             "config FFMPEG_CUSTOM_MUXER_matroska", "config FFMPEG_CUSTOM_MUXER_webm",
+            ("aac", "flac", "matroska", "webm", "wav", "opus",
+             "config FFMPEG_CUSTOM_ENCODER_aac", "config FFMPEG_CUSTOM_ENCODER_flac",
+             "config FFMPEG_CUSTOM_MUXER_aac", "config FFMPEG_CUSTOM_MUXER_flac",
+             "config FFMPEG_CUSTOM_MUXER_wav", "config FFMPEG_CUSTOM_MUXER_matroska",
+             "config FFMPEG_CUSTOM_MUXER_webm",
              "--enable-swresample", "--enable-bsf=aac_adtstoasc", "--enable-bsf=extract_extradata",
              "--enable-bsf=h264_mp4toannexb", "--enable-bsf=hevc_mp4toannexb"),
         ),
