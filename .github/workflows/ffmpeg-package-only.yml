@@ -1,0 +1,187 @@
+name: FFmpeg Package-Only Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      device_config:
+        description: "JDCloud IPQ60xx device set used for the package build configuration"
+        required: true
+        type: choice
+        default: IPQ60XX-WIFI-YES
+        options:
+          - IPQ60XX-WIFI-YES
+          - IPQ60XX-WIFI-NO
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffmpeg-package-only-vikingyfy-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  package-only:
+    name: FFmpeg IPKs - ImmortalWrt owrt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout build configuration and FFmpeg patcher
+        uses: actions/checkout@v7.0.1
+
+      - name: Show runner capacity
+        run: |
+          df -hT
+          df -hi
+          nproc
+          free -h
+
+      - name: Install OpenWrt build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang flex bison g++ gawk gcc-multilib g++-multilib \
+            gettext git libncurses-dev libssl-dev python3-dev python3-setuptools \
+            rsync swig unzip zlib1g-dev file wget perl libelf-dev libxml2-utils \
+            xsltproc python3-pyelftools libfuse-dev
+
+      - name: Clone ImmortalWrt and prepare the packages feed
+        run: |
+          set -euo pipefail
+          git clone --depth=1 --single-branch --branch owrt \
+            https://github.com/VIKINGYFY/immortalwrt.git ./wrt
+          cd ./wrt
+          ./scripts/feeds update packages
+          python3 "$GITHUB_WORKSPACE/Scripts/patch-ffmpeg-components.py" \
+            ./feeds/packages/multimedia/ffmpeg
+          ./scripts/feeds install -p packages -a -f
+
+      - name: Resolve actual IPQ60xx configuration (no image build)
+        env:
+          DEVICE_CONFIG: ${{ inputs.device_config }}
+        run: |
+          set -euo pipefail
+          cd ./wrt
+          cat "$GITHUB_WORKSPACE/Config/$DEVICE_CONFIG.txt" > .config
+          cat "$GITHUB_WORKSPACE/Config/GENERAL.txt" >> .config
+          cat "$GITHUB_WORKSPACE/Config/IPQ60XX-PACKAGES.txt" >> .config
+          # Keep the user-facing package artifacts in the familiar IPK format.
+          echo 'CONFIG_USE_APK=n' >> .config
+          make defconfig
+          cp .config "$GITHUB_WORKSPACE/.config-vikingyfy"
+
+      - name: Build host tools and target toolchain only
+        run: |
+          set -euo pipefail
+          cd ./wrt
+          make -j2 tools/install V=s 2>&1 | tee "$GITHUB_WORKSPACE/tools.log"
+          make -j2 toolchain/install V=s 2>&1 | tee "$GITHUB_WORKSPACE/toolchain.log"
+
+      - name: Compile FFmpeg runtime dependencies and FFmpeg packages only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ./wrt
+          mkdir -p "$GITHUB_WORKSPACE/build-logs"
+
+          build_package_group() {
+            local label="$1"
+            shift
+            echo "===== Building package group: $label ====="
+            make -j2 "$@" V=s 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/$label.log"
+          }
+
+          build_package_group zlib \
+            package/libs/zlib/compile package/libs/zlib/install
+          build_package_group bzip2 \
+            package/libs/bzip2/compile package/libs/bzip2/install
+          build_package_group opus \
+            package/feeds/packages/opus/compile package/feeds/packages/opus/install
+          build_package_group lame \
+            package/feeds/packages/lame/compile package/feeds/packages/lame/install
+          build_package_group ffmpeg \
+            package/feeds/packages/ffmpeg/compile package/feeds/packages/ffmpeg/install
+
+      - name: Collect IPK sizes and runtime dependency metadata
+        run: |
+          set -euo pipefail
+          cd ./wrt
+          python3 - <<'PY'
+          from __future__ import annotations
+          import hashlib
+          import io
+          import re
+          import shutil
+          import subprocess
+          import tarfile
+          from pathlib import Path
+
+          root = Path(__import__("os").environ["GITHUB_WORKSPACE"])
+          out = root / "artifacts" / "immortalwrt-master"
+          ipk_dir, controls = out / "ipks", out / "control"
+          ipk_dir.mkdir(parents=True, exist_ok=True)
+          controls.mkdir(parents=True, exist_ok=True)
+          required = {"ffmpeg", "ffprobe", "libffmpeg", "libopus", "lame-lib"}
+          optional = {"libbz2", "zlib", "libatomic"}
+          rows, found = [], set()
+
+          for package in Path("bin/packages").rglob("*.ipk"):
+              members = subprocess.check_output(["ar", "t", str(package)], text=True).splitlines()
+              control_member = next((m for m in members if m.startswith("control.tar")), None)
+              if not control_member:
+                  continue
+              raw = subprocess.check_output(["ar", "p", str(package), control_member])
+              with tarfile.open(fileobj=io.BytesIO(raw), mode="r:*") as archive:
+                  member = next((m for m in archive.getmembers() if Path(m.name).name == "control"), None)
+                  if not member:
+                      continue
+                  text = archive.extractfile(member).read().decode("utf-8", "replace")
+              match_name = re.search(r"(?m)^Package:\s*(.+)$", text)
+              match_dep = re.search(r"(?m)^Depends:\s*(.+)$", text)
+              if not match_name:
+                  continue
+              name = match_name.group(1).strip()
+              if name not in required | optional:
+                  continue
+              depends = match_dep.group(1).strip() if match_dep else ""
+              found.add(name)
+              target = ipk_dir / package.name
+              shutil.copy2(package, target)
+              digest = hashlib.sha256(target.read_bytes()).hexdigest()
+              rows.append((name, str(target.relative_to(root)), target.stat().st_size, digest, depends))
+              (controls / f"{name}.control.txt").write_text(
+                  f"Package: {name}\nDepends: {depends}\nSource: {package}\n",
+                  encoding="utf-8",
+              )
+
+          missing = sorted(required - found)
+          if missing:
+              raise SystemExit("Required FFmpeg IPKs were not produced: " + ", ".join(missing))
+          summary = out / "package-summary.tsv"
+          with summary.open("w", encoding="utf-8") as stream:
+              stream.write("Package\tPath\tSizeBytes\tSHA256\tDepends\n")
+              for row in sorted(rows):
+                  stream.write("\t".join(map(str, row)) + "\n")
+          shutil.copy2(root / ".config-vikingyfy", out / "final.config")
+          print(summary.read_text(encoding="utf-8"))
+          print(f"Optional dependency IPKs found: {', '.join(sorted(found & optional)) or '(none)'}")
+          PY
+
+      - name: Upload FFmpeg IPKs, package control files, logs and final config
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-package-only-vikingyfy
+          path: |
+            artifacts/immortalwrt-master/
+            build-logs/
+            tools.log
+            toolchain.log
+            .config-vikingyfy
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Confirm no firmware image build was requested
+        if: success()
+        run: |
+          echo "PASS: only host tools, target toolchain, FFmpeg runtime dependencies and the FFmpeg package directory were built."
+          echo "No target/linux/compile, package/compile, target/install, package/install or world target was invoked."
