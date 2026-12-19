@@ -1,0 +1,103 @@
+name: FFmpeg Configuration Smoke Test
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Config/IPQ60XX-WIFI-YES.txt"
+      - "Config/IPQ60XX-PACKAGES.txt"
+      - "Scripts/patch-ffmpeg-components.py"
+      - ".github/workflows/ffmpeg-config-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffmpeg-config-smoke-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  config-smoke:
+    name: ImmortalWrt IPQ60xx Kconfig (no package build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout configuration repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Kconfig build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bison flex gawk gettext git libncurses-dev \
+            libssl-dev python3 python3-setuptools rsync unzip zlib1g-dev \
+            file wget perl
+
+      - name: Clone the exact ImmortalWrt source branch
+        run: git clone --depth=1 --single-branch --branch owrt https://github.com/VIKINGYFY/immortalwrt.git ./wrt
+
+      - name: Update packages feed and patch FFmpeg recipe
+        run: |
+          set -euo pipefail
+          cd ./wrt
+          ./scripts/feeds update packages
+          python3 "$GITHUB_WORKSPACE/Scripts/patch-ffmpeg-components.py" \
+            ./feeds/packages/multimedia/ffmpeg
+          ./scripts/feeds install -p packages -a -f
+
+      - name: Resolve real IPQ60xx and FFmpeg Kconfig
+        run: |
+          set -euo pipefail
+          cd ./wrt
+          cat "$GITHUB_WORKSPACE/Config/IPQ60XX-WIFI-YES.txt" >> .config
+          cat "$GITHUB_WORKSPACE/Config/IPQ60XX-PACKAGES.txt" >> .config
+          make defconfig
+
+      - name: Verify final FFmpeg package and component selections
+        run: |
+          set -euo pipefail
+          cd ./wrt
+          CONFIG=.config
+          packages=(ffmpeg ffprobe libffmpeg libopus lame-lib)
+          options=(
+            CONFIG_FFMPEG_PROGRAMS=y
+            CONFIG_FFMPEG_SELECT_COMPONENTS=y
+            CONFIG_FFMPEG_OPTIMIZE_SIZE=y
+            CONFIG_FFMPEG_TLS_NONE=y
+            CONFIG_FFMPEG_ENCODER_aac=y
+            CONFIG_FFMPEG_ENCODER_flac=y
+            CONFIG_FFMPEG_MUXER_aac=y
+            CONFIG_FFMPEG_MUXER_flac=y
+            CONFIG_FFMPEG_MUXER_wav=y
+            CONFIG_FFMPEG_MUXER_matroska=y
+            CONFIG_FFMPEG_MUXER_webm=y
+            CONFIG_FFMPEG_PROTOCOL_file=y
+          )
+          for package in "${packages[@]}"; do
+            grep -Fxq "CONFIG_PACKAGE_${package}=y" "$CONFIG" || {
+              echo "::error::missing package selection: ${package}"
+              grep -E "^# CONFIG_PACKAGE_${package} is not set$|^CONFIG_PACKAGE_${package}=" "$CONFIG" || true
+              exit 1
+            }
+          done
+          for option in "${options[@]}"; do
+            grep -Fxq "$option" "$CONFIG" || {
+              echo "::error::missing FFmpeg option: $option"
+              grep -E "^# ${option%%=*} is not set$|^${option%%=*}=" "$CONFIG" || true
+              exit 1
+            }
+          done
+          for option in CONFIG_FFMPEG_GPL CONFIG_FFMPEG_VERSION3 CONFIG_FFMPEG_NONFREE \
+                        CONFIG_FFMPEG_TLS_GNUTLS CONFIG_FFMPEG_TLS_OPENSSL \
+                        CONFIG_FFMPEG_TLS_MBEDTLS CONFIG_FFMPEG_LIBDRM \
+                        CONFIG_FFMPEG_V4L2_M2M CONFIG_FFMPEG_V4L2_REQUEST \
+                        CONFIG_FFMPEG_LIBV4L2 CONFIG_FFMPEG_LIBX264 CONFIG_FFMPEG_FDK_AAC; do
+            if grep -Fxq "${option}=y" "$CONFIG"; then
+              echo "::error::unexpected optional FFmpeg feature enabled: ${option}"
+              exit 1
+            fi
+          done
+          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y" "$CONFIG"
+          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-ss-01=y" "$CONFIG"
+          echo "PASS: real ImmortalWrt IPQ60xx Kconfig resolved; package/firmware compilation was not started."

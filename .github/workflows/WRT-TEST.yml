@@ -85,7 +85,7 @@ jobs:
           grep -Fxq 'CONFIG_FFMPEG_MUXER_webm=y' Config/IPQ60XX-PACKAGES.txt
 
   config:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     name: ${{ inputs.CONFIG || 'IPQ60XX-WIFI-YES (config-only PR check)' }}
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
