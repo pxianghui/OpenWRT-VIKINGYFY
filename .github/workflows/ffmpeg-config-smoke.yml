@@ -51,11 +51,10 @@ jobs:
           set -euo pipefail
           cd ./wrt
           cat "$GITHUB_WORKSPACE/Config/IPQ60XX-WIFI-YES.txt" >> .config
+          cat "$GITHUB_WORKSPACE/Config/GENERAL.txt" >> .config
           cat "$GITHUB_WORKSPACE/Config/IPQ60XX-PACKAGES.txt" >> .config
           echo "Target profile input entries:"
           grep '^CONFIG_TARGET_DEVICE_.*DEVICE_jdcloud' "$GITHUB_WORKSPACE/Config/IPQ60XX-WIFI-YES.txt" || true
-          echo "Target Kconfig generated device entries:"
-          grep -E 'config TARGET_(MULTI_PROFILE|.*jdcloud)' tmp/.config-target.in || true
           echo "Target selection before defconfig:"
           grep -E '^CONFIG_TARGET_(MULTI_PROFILE|qualcommax|DEVICE_.*jdcloud)' .config || true
           make defconfig
@@ -108,8 +107,9 @@ jobs:
           done
           grep -Fxq "CONFIG_TARGET_qualcommax=y" "$CONFIG"
           grep -Fxq "CONFIG_TARGET_qualcommax_ipq60xx=y" "$CONFIG"
-          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y" "$GITHUB_WORKSPACE/Config/IPQ60XX-WIFI-YES.txt"
-          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-ss-01=y" "$GITHUB_WORKSPACE/Config/IPQ60XX-WIFI-YES.txt"
+          grep -Fxq "CONFIG_TARGET_MULTI_PROFILE=y" "$CONFIG"
+          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y" "$CONFIG"
+          grep -Fxq "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-ss-01=y" "$CONFIG"
           echo "Resolved JDCloud profile symbols after defconfig:"
-          grep -E '^CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-(cs-02|ss-01)=' "$CONFIG" || true
+          grep -E '^CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-(cs-02|ss-01)=' "$CONFIG"
           echo "PASS: real ImmortalWrt IPQ60xx FFmpeg Kconfig resolved; no package/firmware compilation was started."
