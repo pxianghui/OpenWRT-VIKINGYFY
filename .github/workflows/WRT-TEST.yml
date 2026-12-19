@@ -16,8 +16,6 @@ on:
       - "Config/IPQ60XX-PACKAGES.txt"
       - ".github/workflows/WRT-CORE.yml"
       - ".github/workflows/WRT-TEST.yml"
-      - ".github/workflows/WRT-CORE.yml"
-      - ".github/workflows/WRT-TEST.yml"
   #手动编译
   workflow_dispatch:
     inputs:
