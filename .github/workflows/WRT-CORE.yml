@@ -232,7 +232,7 @@ jobs:
             exit 1
           }
 
-          for option in CONFIG_FFMPEG_PROGRAMS=y CONFIG_FFMPEG_SELECT_COMPONENTS=y CONFIG_FFMPEG_TLS_NONE=y CONFIG_FFMPEG_ENCODER_aac=y CONFIG_FFMPEG_MUXER_matroska=y CONFIG_FFMPEG_MUXER_webm=y CONFIG_FFMPEG_PROTOCOL_file=y; do
+          for option in CONFIG_FFMPEG_PROGRAMS=y CONFIG_FFMPEG_SELECT_COMPONENTS=y CONFIG_FFMPEG_TLS_NONE=y CONFIG_FFMPEG_ENCODER_aac=y CONFIG_FFMPEG_ENCODER_flac=y CONFIG_FFMPEG_MUXER_aac=y CONFIG_FFMPEG_MUXER_flac=y CONFIG_FFMPEG_MUXER_wav=y CONFIG_FFMPEG_MUXER_matroska=y CONFIG_FFMPEG_MUXER_webm=y CONFIG_FFMPEG_PROTOCOL_file=y; do
             if ! grep -Fxq "$option" .config; then
               echo "::error::Required lean FFmpeg option is not enabled: $option"
               grep -E "^# ${option%%=*} is not set$|^${option%%=*}=" .config || true

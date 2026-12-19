@@ -77,17 +77,21 @@ jobs:
           ! grep -Fxq 'CONFIG_PACKAGE_ffmpeg=m' Config/GENERAL.txt
           grep -Fxq 'CONFIG_PACKAGE_ffmpeg=y' Config/IPQ60XX-PACKAGES.txt
           grep -Fxq 'CONFIG_PACKAGE_ffprobe=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_ENCODER_flac=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_aac=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_flac=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_wav=y' Config/IPQ60XX-PACKAGES.txt
           grep -Fxq 'CONFIG_FFMPEG_MUXER_matroska=y' Config/IPQ60XX-PACKAGES.txt
           grep -Fxq 'CONFIG_FFMPEG_MUXER_webm=y' Config/IPQ60XX-PACKAGES.txt
 
   config:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    name: ${{inputs.CONFIG}}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' }}
+    name: ${{ inputs.CONFIG || 'IPQ60XX-WIFI-YES (config-only PR check)' }}
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
     with:
       #编译配置
-      WRT_CONFIG: ${{inputs.CONFIG}}
+      WRT_CONFIG: ${{ inputs.CONFIG || 'IPQ60XX-WIFI-YES' }}
       #默认主题
       WRT_THEME: vantage
       #默认主机名
@@ -101,12 +105,12 @@ jobs:
       #默认密码，仅作提示，修改无用
       WRT_PW: 无
       #源码链接
-      WRT_REPO: https://github.com/${{inputs.SOURCE}}.git
+      WRT_REPO: https://github.com/${{ inputs.SOURCE || 'VIKINGYFY/immortalwrt' }}.git
       #源码分支
-      WRT_BRANCH: ${{inputs.BRANCH}}
+      WRT_BRANCH: ${{ inputs.BRANCH || 'owrt' }}
       #源码名称
-      WRT_SOURCE: ${{inputs.SOURCE}}
+      WRT_SOURCE: ${{ inputs.SOURCE || 'VIKINGYFY/immortalwrt' }}
       #插件调整
       WRT_PACKAGE: ${{inputs.PACKAGE}}
       #仅输出配置文件
-      WRT_TEST: ${{inputs.TEST || false}}
+      WRT_TEST: ${{ github.event_name == 'pull_request' || inputs.TEST || false }}

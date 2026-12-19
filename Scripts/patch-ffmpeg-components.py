@@ -63,12 +63,16 @@ def patch_feed(feed_dir: Path) -> str:
 
     if "config FFMPEG_SELECT_COMPONENTS" in ci and "FFMPEG_ENCODERS:=" in mk:
         mode = "modern-master"
-        mk = add_list_items(mk, "FFMPEG_ENCODERS", ("aac",))
-        mk = add_list_items(mk, "FFMPEG_MUXERS", ("matroska", "webm"))
+        mk = add_list_items(mk, "FFMPEG_ENCODERS", ("aac", "flac"))
+        mk = add_list_items(mk, "FFMPEG_MUXERS", ("aac", "flac", "matroska", "wav", "webm"))
         ci = add_config_entries(ci, "FFMPEG_ENCODER_ac3",
-                                (("FFMPEG_ENCODER_aac", "AAC (native)"),))
+                                (("FFMPEG_ENCODER_aac", "AAC (native)"),
+                                 ("FFMPEG_ENCODER_flac", "FLAC (native)")))
         ci = add_config_entries(ci, "FFMPEG_MUXER_mp3",
-                                (("FFMPEG_MUXER_matroska", "Matroska (MKV)"),
+                                (("FFMPEG_MUXER_aac", "AAC raw stream"),
+                                 ("FFMPEG_MUXER_flac", "FLAC"),
+                                 ("FFMPEG_MUXER_matroska", "Matroska (MKV)"),
+                                 ("FFMPEG_MUXER_wav", "WAV"),
                                  ("FFMPEG_MUXER_webm", "WebM")))
         anchor = "$(call FFMPEG_ENABLE_IF,protocol,$(FFMPEG_PROTOCOLS),CONFIG_FFMPEG_PROTOCOL) \\\n"
         mk = enable_remux_support(mk, anchor, "\t\t")
@@ -102,7 +106,9 @@ def self_test() -> None:
             "config FFMPEG_SELECT_COMPONENTS\n\n"
             "config FFMPEG_ENCODER_ac3\n\tbool \"AC3\"\n\n"
             "config FFMPEG_MUXER_mp3\n\tbool \"MP3\"\n",
-            ("aac", "matroska", "webm", "config FFMPEG_ENCODER_aac",
+            ("aac", "flac", "matroska", "webm", "wav", "config FFMPEG_ENCODER_aac",
+             "config FFMPEG_ENCODER_flac", "config FFMPEG_MUXER_aac",
+             "config FFMPEG_MUXER_flac", "config FFMPEG_MUXER_wav",
              "config FFMPEG_MUXER_matroska", "config FFMPEG_MUXER_webm",
              "--enable-swresample", "--enable-bsf=aac_adtstoasc", "--enable-bsf=extract_extradata",
              "--enable-bsf=h264_mp4toannexb", "--enable-bsf=hevc_mp4toannexb"),

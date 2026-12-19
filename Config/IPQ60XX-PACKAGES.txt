@@ -66,7 +66,7 @@ CONFIG_PACKAGE_docker=m
 
 # ==========================================
 # Lean FFmpeg / ffprobe for yt-dlp post-processing
-# Local media remux + common audio extraction; no video transcoding.
+# Local media remux + AAC/FLAC/WAV/MP3/Opus audio extraction; no video transcoding.
 # ==========================================
 CONFIG_PACKAGE_ffmpeg=y
 CONFIG_PACKAGE_ffprobe=y
@@ -109,6 +109,7 @@ CONFIG_FFMPEG_LAME=y
 # CONFIG_FFMPEG_FDK_AAC is not set
 
 CONFIG_FFMPEG_ENCODER_aac=y
+CONFIG_FFMPEG_ENCODER_flac=y
 CONFIG_FFMPEG_ENCODER_ac3=y
 CONFIG_FFMPEG_ENCODER_pcm_s16le=y
 
@@ -128,6 +129,9 @@ CONFIG_FFMPEG_DECODER_wmav1=y
 CONFIG_FFMPEG_DECODER_wmav2=y
 CONFIG_FFMPEG_DECODER_zlib=y
 
+CONFIG_FFMPEG_MUXER_aac=y
+CONFIG_FFMPEG_MUXER_flac=y
+CONFIG_FFMPEG_MUXER_wav=y
 CONFIG_FFMPEG_MUXER_ac3=y
 CONFIG_FFMPEG_MUXER_avi=y
 CONFIG_FFMPEG_MUXER_matroska=y
