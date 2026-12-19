@@ -52,7 +52,15 @@ jobs:
           cd ./wrt
           cat "$GITHUB_WORKSPACE/Config/IPQ60XX-WIFI-YES.txt" >> .config
           cat "$GITHUB_WORKSPACE/Config/IPQ60XX-PACKAGES.txt" >> .config
+          echo "Target profile input entries:"
+          grep '^CONFIG_TARGET_DEVICE_.*DEVICE_jdcloud' "$GITHUB_WORKSPACE/Config/IPQ60XX-WIFI-YES.txt" || true
+          echo "Target Kconfig generated device entries:"
+          grep -E 'config TARGET_(MULTI_PROFILE|.*jdcloud)' tmp/.config-target.in || true
+          echo "Target selection before defconfig:"
+          grep -E '^CONFIG_TARGET_(MULTI_PROFILE|qualcommax|DEVICE_.*jdcloud)' .config || true
           make defconfig
+          echo "Target selection after defconfig:"
+          grep -E '^CONFIG_TARGET_(MULTI_PROFILE|qualcommax|DEVICE_.*jdcloud)' .config || true
 
       - name: Verify final FFmpeg package and component selections
         run: |
