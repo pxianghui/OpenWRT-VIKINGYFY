@@ -6,6 +6,18 @@ name: WRT-TEST
 
 #CI计划
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Scripts/patch-ffmpeg-components.py"
+      - "Scripts/audit-ffmpeg-ipk-dependencies.py"
+      - ".github/workflows/ffmpeg-package-only.yml"
+      - "Scripts/Settings.sh"
+      - "Config/GENERAL.txt"
+      - "Config/IPQ60XX-PACKAGES.txt"
+      - ".github/workflows/WRT-CORE.yml"
+      - ".github/workflows/WRT-TEST.yml"
   #手动编译
   workflow_dispatch:
     inputs:
@@ -52,13 +64,42 @@ permissions: write-all
 
 #CI任务
 jobs:
+  ffmpeg-static-tests:
+    if: ${{ github.event_name == 'pull_request' }}
+    name: FFmpeg configuration checks (no firmware build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Validate recipe patcher and IPQ60xx config
+        run: |
+          set -euo pipefail
+          python3 Scripts/patch-ffmpeg-components.py --self-test
+          python3 Scripts/audit-ffmpeg-ipk-dependencies.py --self-test
+          grep -Fq 'audit-ffmpeg-ipk-dependencies.py' .github/workflows/ffmpeg-package-only.yml
+          bash -n Scripts/Settings.sh
+          ! grep -Fxq 'CONFIG_PACKAGE_ffmpeg=m' Config/GENERAL.txt
+          grep -Fxq 'CONFIG_PACKAGE_ffmpeg=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_PACKAGE_ffprobe=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_ENCODER_flac=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_aac=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_flac=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_wav=y' Config/IPQ60XX-PACKAGES.txt
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_matroska=y' Config/IPQ60XX-PACKAGES.txt
+          ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/ffmpeg-package-only.yml"); puts "PASS: FFmpeg package-only workflow YAML"'
+          grep -Fxq 'CONFIG_FFMPEG_MUXER_webm=y' Config/IPQ60XX-PACKAGES.txt
+          test -f .github/workflows/ffmpeg-package-only.yml
+          grep -Fq 'workflow_dispatch:' .github/workflows/ffmpeg-package-only.yml
+          ! grep -Eq '^  (push|pull_request):' .github/workflows/ffmpeg-package-only.yml
+
   config:
-    name: ${{inputs.CONFIG}}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    name: ${{ inputs.CONFIG || 'IPQ60XX-WIFI-YES (config-only PR check)' }}
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
     with:
       #编译配置
-      WRT_CONFIG: ${{inputs.CONFIG}}
+      WRT_CONFIG: ${{ inputs.CONFIG || 'IPQ60XX-WIFI-YES' }}
       #默认主题
       WRT_THEME: vantage
       #默认主机名
@@ -72,12 +113,12 @@ jobs:
       #默认密码，仅作提示，修改无用
       WRT_PW: 无
       #源码链接
-      WRT_REPO: https://github.com/${{inputs.SOURCE}}.git
+      WRT_REPO: https://github.com/${{ inputs.SOURCE || 'VIKINGYFY/immortalwrt' }}.git
       #源码分支
-      WRT_BRANCH: ${{inputs.BRANCH}}
+      WRT_BRANCH: ${{ inputs.BRANCH || 'owrt' }}
       #源码名称
-      WRT_SOURCE: ${{inputs.SOURCE}}
+      WRT_SOURCE: ${{ inputs.SOURCE || 'VIKINGYFY/immortalwrt' }}
       #插件调整
       WRT_PACKAGE: ${{inputs.PACKAGE}}
       #仅输出配置文件
-      WRT_TEST: ${{inputs.TEST || false}}
+      WRT_TEST: ${{ github.event_name == 'pull_request' || inputs.TEST || false }}
