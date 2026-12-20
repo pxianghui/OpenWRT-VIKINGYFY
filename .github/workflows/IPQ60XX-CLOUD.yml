@@ -55,7 +55,8 @@ jobs:
   build:
     name: Compile and publish IPQ60xx firmware
     needs: config-check
-    if: ${{ github.event_name == 'push' || !inputs.TEST_ONLY }}
+    # Firmware compilation is opt-in; pushes validate configuration only.
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.TEST_ONLY }}
     uses: ./.github/workflows/WRT-CORE.yml
     with:
       WRT_CONFIG: IPQ60XX-WIFI-YES
