@@ -39,8 +39,34 @@ UPDATE_PACKAGE() {
 
 	# 处理克隆的仓库
 	if [[ "$PKG_SPECIAL" == "pkg" ]]; then
-		find $REPO_PATH/*/ -maxdepth 3 -type d -iname "*$PKG_NAME*" -prune -exec cp -rf {} ./package \;
-		rm -rf $REPO_PATH
+		# Stage extracted packages outside ./package first. Some upstream
+		# repositories contain a package directory with the same name as the
+		# repository itself (for example luci-theme-vantage). Copying directly
+		# into ./package nests it under the clone, and the cleanup below would
+		# then delete the staged package together with the clone.
+		local STAGE_DIR
+		local PACKAGE_DIR
+		local PACKAGE_NAME
+		local FOUND_PACKAGE=0
+		STAGE_DIR="$(mktemp -d)"
+		while IFS= read -r -d '' PACKAGE_DIR; do
+			[[ -f "$PACKAGE_DIR/Makefile" ]] || continue
+			cp -a "$PACKAGE_DIR" "$STAGE_DIR/"
+		done < <(find "$REPO_PATH" -mindepth 1 -maxdepth 3 -type d -iname "*$PKG_NAME*" -prune -print0)
+		rm -rf "$REPO_PATH"
+		for PACKAGE_DIR in "$STAGE_DIR"/*; do
+			[[ -d "$PACKAGE_DIR" && -f "$PACKAGE_DIR/Makefile" ]] || continue
+			PACKAGE_NAME="${PACKAGE_DIR##*/}"
+			rm -rf "./package/$PACKAGE_NAME"
+			mv "$PACKAGE_DIR" "./package/$PACKAGE_NAME"
+			echo "Staged package: $PACKAGE_NAME"
+			FOUND_PACKAGE=1
+		done
+		rm -rf "$STAGE_DIR"
+		if [[ "$FOUND_PACKAGE" -eq 0 ]]; then
+			echo "Error: no package directories matched $PKG_NAME in $PKG_REPO" >&2
+			return 1
+		fi
 	fi
 }
 
