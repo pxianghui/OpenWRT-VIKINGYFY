@@ -1,6 +1,11 @@
 name: FFmpeg Package-Only Build
 
 on:
+  push:
+    branches:
+      - ffmpeg-package-retry
+    paths:
+      - ".ffmpeg-package-retry"
   workflow_dispatch:
     inputs:
       device_config:
@@ -57,7 +62,7 @@ jobs:
 
       - name: Resolve actual IPQ60xx configuration (no image build)
         env:
-          DEVICE_CONFIG: ${{ inputs.device_config }}
+          DEVICE_CONFIG: ${{ inputs.device_config || 'IPQ60XX-WIFI-YES' }}
         run: |
           set -euo pipefail
           cd ./wrt
