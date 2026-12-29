@@ -75,6 +75,28 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
+          # GitHub-hosted runners do not provide a systemd system bus.
+          # Prevent apt package maintainer scripts from restarting services
+          # during full-upgrade/install; restore any pre-existing policy on exit.
+          POLICY_RC_D_BACKUP=""
+          if sudo test -e /usr/sbin/policy-rc.d; then
+            POLICY_RC_D_BACKUP="$(mktemp)"
+            sudo cp -a /usr/sbin/policy-rc.d "$POLICY_RC_D_BACKUP"
+          fi
+
+          restore_policy_rc_d() {
+            if [[ -n "$POLICY_RC_D_BACKUP" ]]; then
+              sudo cp -a "$POLICY_RC_D_BACKUP" /usr/sbin/policy-rc.d
+              rm -f "$POLICY_RC_D_BACKUP"
+            else
+              sudo rm -f /usr/sbin/policy-rc.d
+            fi
+          }
+          trap restore_policy_rc_d EXIT
+
+          printf '#!/bin/sh\nexit 101\n' | sudo tee /usr/sbin/policy-rc.d >/dev/null
+          sudo chmod 0755 /usr/sbin/policy-rc.d
+
           sudo apt-get -yqq purge firefox
           sudo apt-get -yqq update
           sudo apt-get -yqq full-upgrade
