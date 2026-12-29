@@ -4,6 +4,14 @@
 
 set -euo pipefail
 
+# Modern OpenWrt provides its own Rust host toolchain and package helpers.
+# Keep the rustup bootstrap only for older source branches that still ship
+# Rust under feeds/packages/lang/rust.
+if [[ -f "$PWD/include/rust-values.mk" && -f "$PWD/tools/rust/Makefile" ]]; then
+	echo "Using OpenWrt core Rust toolchain; skipping legacy rustup overlay."
+	exit 0
+fi
+
 RUST_FEED="$PWD/feeds/packages/lang/rust"
 RUST_MAKEFILE="$RUST_FEED/Makefile"
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)

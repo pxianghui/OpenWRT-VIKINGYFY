@@ -1,0 +1,37 @@
+name: Rust Compatibility Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+    paths:
+      - 'Scripts/Packages.sh'
+      - '.github/scripts/prepare-rust.sh'
+      - '.github/scripts/collect-build-reports.sh'
+      - 'tests/**'
+      - '.github/workflows/rust-compatibility-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-compatibility-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-compatibility:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: |
+          bash -n Scripts/Packages.sh
+          bash -n .github/scripts/prepare-rust.sh
+          bash -n .github/scripts/collect-build-reports.sh
+          bash -n tests/rust_compatibility.sh
+      - name: Test Rust source-layout compatibility and package migration
+        run: bash tests/rust_compatibility.sh
