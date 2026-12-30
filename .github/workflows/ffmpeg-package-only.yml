@@ -101,6 +101,11 @@ jobs:
           }
 
           # Build only the packages and stage their development files; per-package /install goals are rootfs-only and may not exist for dependency-only packages.
+          # Build the target runtime providers before third-party shared
+          # libraries so package dependency scanning can resolve libc/libgcc.
+          build_package_group base-runtime \
+            package/libs/toolchain/compile
+
           build_package_group zlib \
             package/libs/zlib/compile
           build_package_group bzip2 \
