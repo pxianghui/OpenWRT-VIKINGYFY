@@ -164,3 +164,7 @@ CONFIG_FFMPEG_PARSER_mpeg4video=y
 CONFIG_FFMPEG_PROTOCOL_file=y
 CONFIG_FFMPEG_PROTOCOL_pipe=y
 # The feed patcher also enables remux bitstream filters (AAC ADTS, H.264/HEVC Annex B) and libswresample.
+
+# External libraries
+# Keep the selected audio libraries; AV1 software decoding is not required.
+# CONFIG_FFMPEG_LIBDAV1D is not set
