@@ -52,6 +52,7 @@ jobs:
       - name: Clone ImmortalWrt and prepare the packages feed
         run: |
           set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/Scripts/patch-ffmpeg-components.py" --self-test
           git clone --depth=1 --single-branch --branch owrt \
             https://github.com/VIKINGYFY/immortalwrt.git ./wrt
           cd ./wrt
