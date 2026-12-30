@@ -72,7 +72,11 @@ jobs:
           # Keep the user-facing package artifacts in the familiar IPK format.
           echo 'CONFIG_USE_APK=n' >> .config
           make defconfig
-          cp .config "$GITHUB_WORKSPACE/.config-vikingyfy"
+          python3 "$GITHUB_WORKSPACE/Scripts/prepare-ffmpeg-package-config.py" --self-test
+          python3 "$GITHUB_WORKSPACE/Scripts/prepare-ffmpeg-package-config.py" \
+            --config .config --variant modern
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/immortalwrt-master"
+          cp .config "$GITHUB_WORKSPACE/artifacts/immortalwrt-master/package-only.config"
 
       - name: Build host tools and target toolchain only
         run: |
@@ -107,6 +111,22 @@ jobs:
           build_package_group ffmpeg \
             package/feeds/packages/ffmpeg/compile
 
+      - name: Collect partial FFmpeg IPKs for failure analysis
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ./wrt
+          destination="$GITHUB_WORKSPACE/artifacts/immortalwrt-master"
+          mkdir -p "$destination/ipks"
+          if [[ -f .config ]]; then
+            cp .config "$destination/package-only.config"
+          fi
+          if [[ -d bin/packages ]]; then
+            find bin/packages -type f -name '*.ipk' -exec cp --parents {} "$destination/ipks/" \;
+          fi
+          count=$(find "$destination/ipks" -type f -name '*.ipk' | wc -l)
+          echo "Collected $count IPK files, including any partial package outputs."
       - name: Audit the transitive FFmpeg runtime dependency closure
         run: |
           set -euo pipefail
@@ -119,8 +139,6 @@ jobs:
             --root-package libffmpeg \
             --required-package libopus \
             --required-package lame-lib
-          cp "$GITHUB_WORKSPACE/.config-vikingyfy" \
-            "$GITHUB_WORKSPACE/artifacts/immortalwrt-master/final.config"
 
       - name: Upload FFmpeg IPKs, package control files, logs and final config
         if: always()
@@ -132,7 +150,6 @@ jobs:
             build-logs/
             tools.log
             toolchain.log
-            .config-vikingyfy
           if-no-files-found: warn
           retention-days: 14
 
