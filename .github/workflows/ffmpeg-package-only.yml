@@ -118,6 +118,15 @@ jobs:
             package/feeds/packages/opus/compile
           build_package_group lame \
             package/feeds/packages/lame/compile
+
+          # Require runtime IPKs, not only staged development libraries.
+          for package in zlib libbz2 libopus lame-lib; do
+            if ! find bin/packages -type f -name "${package}_*.ipk" -print -quit | grep -q .; then
+              echo "::error::required runtime package IPK was not produced: ${package}"
+              exit 1
+            fi
+          done
+
           build_package_group ffmpeg \
             package/feeds/packages/ffmpeg/compile
 
@@ -148,7 +157,9 @@ jobs:
             --root-package ffprobe \
             --root-package libffmpeg \
             --required-package libopus \
-            --required-package lame-lib
+            --required-package lame-lib \
+            --required-package zlib \
+            --required-package libbz2
 
       - name: Upload FFmpeg IPKs, package control files, logs and final config
         if: always()
