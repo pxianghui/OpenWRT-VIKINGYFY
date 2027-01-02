@@ -87,7 +87,7 @@ CONFIG_FFMPEG_TLS_NONE=y
 # CONFIG_FFMPEG_TLS_OPENSSL is not set
 # CONFIG_FFMPEG_TLS_MBEDTLS is not set
 
-# No avdevice / avfilter / swscale, audio capture, ALSA, SDL, DRM/V4L2 or hardware modules.
+# FFmpeg CLI needs minimal avfilter; avdevice/swscale, video encoders, audio capture, ALSA/SDL and hardware modules stay disabled.
 # The feed patcher keeps libswresample for audio sample-format conversion.
 # CONFIG_FFMPEG_LIBDRM is not set
 # CONFIG_FFMPEG_V4L2_M2M is not set
